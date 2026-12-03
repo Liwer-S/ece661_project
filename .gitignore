@@ -1,0 +1,9 @@
+# official code (cloned by rkv_exp/setup/setup_env.sh)
+R-KV/
+# generated
+rkv_exp/queues/
+results/
+__pycache__/
+*.pyc
+*.bak*
+*.new

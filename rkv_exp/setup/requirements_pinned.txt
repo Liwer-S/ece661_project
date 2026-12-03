@@ -1,0 +1,24 @@
+# Exact versions of the environment used for all R-KV runs (from pip_freeze.txt).
+# torch and flash-attn are installed separately by setup_env.sh (they need a special index / wheel).
+# transformers must stay <4.56 (the rkv monkeypatch breaks on 4.56+, see R-KV/HuggingFace/requirements.txt).
+transformers==4.55.4
+tokenizers==0.21.4
+accelerate==1.16.0
+huggingface_hub==0.36.2
+safetensors==0.8.0
+sentencepiece==0.2.3
+numpy==2.4.6
+tqdm==4.70.1
+matplotlib==3.11.2
+ninja==1.13.2
+packaging
+# evaluation toolkit (R-KV/HuggingFace/evaluation/requirements.txt), pinned
+datasets==3.6.0
+pandas==3.1.1
+Pebble==5.2.3
+word2number==1.1
+timeout-decorator==0.5.0
+multiprocess==0.70.16
+regex==2026.11.25
+sympy==1.14.0
+antlr4-python3-runtime==4.11.1
