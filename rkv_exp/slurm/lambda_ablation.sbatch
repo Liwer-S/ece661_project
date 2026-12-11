@@ -42,11 +42,15 @@ echo "Shard: $SHARD"
 echo "Dataset: $DATASET"
 echo "Output: $OUTPUT"
 
+REPO="$SLURM_SUBMIT_DIR"
+
 cd "$RKV_DIR"
+
+export PYTHONPATH="$RKV_DIR:${PYTHONPATH:-}"
 
 nvidia-smi
 
-time "$PY" -u run_ablation.py \
+time "$PY" -u "$REPO/rkv_exp/run_ablation.py" \
     --dataset_path "$DATASET" \
     --save_path "$PARTIAL" \
     --model_path "$MODEL_PATH" \
