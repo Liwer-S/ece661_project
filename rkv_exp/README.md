@@ -211,6 +211,50 @@ $PY rkv_exp/analysis/eviction_divergence_analysis.py   # results/eviction/diverg
 Data go to `$RKV_ROOT/eviction/math_b256_lam0.1/` (set `EVICT_NAME` for the analysis scripts if you
 use another name).
 
+## Lambda Ablation (MATH-500)
+
+We investigate the trade-off between attention importance and
+redundancy by evaluating four values of λ (0, 0.01, 0.1, 1)
+at a fixed KV cache budget of 1024 tokens.
+
+Experimental Settings:
+- Dataset: randomly selected 100 problems from MATH-500 (seed 55).
+- Samples: 8 responses per problem, 800 per configuration.
+- Total: 3200 generated responses.
+- Model: DeepSeek-R1-Distill-Llama-8B.
+- GPU: RTX A6000 (48 GB).
+- Temperature: 0.6; top-p: 0.95.
+- Observation window: 8; compression interval: 128.
+- Maximum sequence length: 16384.
+- Generation seed: 42.
+
+### Running the Experiment
+
+Submit from the repository root after setting up the environment,
+model and dataset shards.
+
+```bash
+mkdir -p logs
+
+sbatch rkv_exp/slurm/lambda_ablation.sbatch 0
+sbatch rkv_exp/slurm/lambda_ablation.sbatch 0.01
+sbatch rkv_exp/slurm/lambda_ablation.sbatch 0.1
+sbatch rkv_exp/slurm/lambda_ablation.sbatch 1
+```
+
+Each configuration consists of 10 shards, with 10 problems
+and 80 generated responses per shard. Completed shards are
+skipped when resubmitting jobs.
+
+### Results
+
+| λ | Pass@1 (%) | SE (pp) | Mean output tokens |
+|---|---:|---:|---:|
+| 0 | 69.13 | 3.79 | 4506 |
+| 0.01 | 74.75 | 3.50 | 3811 |
+| 0.1 | 75.88 | 3.48 | 3741 |
+| 1 | 72.88 | 3.51 | 3617 |
+
 ## Files
 
 ```
