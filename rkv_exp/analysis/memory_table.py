@@ -24,45 +24,8 @@ import sys
 
 import pandas as pd
 
-import math
-import types
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
-import common  # noqa: E402
-
-
-def _fmt(x, nd=2):
-    if x is None or (isinstance(x, float) and math.isnan(x)):
-        return "–"
-    return f"{x:.{nd}f}"
-
-
-def _df_to_md(df, floatfmt=2):
-    """Minimal markdown table writer (no tabulate dependency)."""
-    cols = list(df.columns)
-    lines = ["| " + " | ".join(str(c) for c in cols) + " |", "|" + "|".join("---" for _ in cols) + "|"]
-    for _, row in df.iterrows():
-        cells = []
-        for c in cols:
-            v = row[c]
-            if isinstance(v, float):
-                cells.append(_fmt(v, floatfmt))
-            elif v is None:
-                cells.append("–")
-            else:
-                cells.append(str(v))
-        lines.append("| " + " | ".join(cells) + " |")
-    return "\n".join(lines)
-
-
-U = types.SimpleNamespace(
-    RKV_ROOT=common.RKV_ROOT,
-    RESULTS=os.path.join(os.path.dirname(os.path.dirname(HERE)), "results"),
-    METHODS=["fullkv", "rkv", "snapkv"],
-    METHOD_LABEL={"fullkv": "FullKV", "rkv": "R-KV", "snapkv": "SnapKV"},
-    fmt=_fmt, df_to_md=_df_to_md)
-os.makedirs(U.RESULTS, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import util as U  # noqa: E402
 
 RESULTS_JSONL = os.path.join(U.RKV_ROOT, "memory", "results.jsonl")
 RATIO_LABEL = {819: "10%", 1638: "10%", 2785: "34%", 5570: "34%", 4423: "54%", 8847: "54%"}

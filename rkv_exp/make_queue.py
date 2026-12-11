@@ -53,6 +53,12 @@ def plan(name, sim_chunk):
     elif name == "tier2_aime":
         for m, b in [("snapkv", 2048), ("snapkv", 512)]:
             T += tasks_for(A(m, b), aime)
+    elif name == "aime_ext":
+        # The rest of paper Table 2 for Llama-8B on AIME24: R-KV and SnapKV at budgets 768, 3072, 2560,
+        # 256, 128 (same sampling settings as aime_main). 2560 and 3072 are too close to 32 GB with
+        # 32 samples, so run those on a larger GPU.
+        for b in [768, 3072, 2560, 256, 128]:
+            T += tasks_for(A("rkv", b), aime) + tasks_for(A("snapkv", b), aime)
     else:
         sys.exit(f"unknown plan {name}")
     return T

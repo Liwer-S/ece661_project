@@ -1,10 +1,11 @@
 # R-KV reproduction: run scripts
 
-Shared code for reproducing R-KV (Cai et al., NeurIPS 2025, arXiv:2505.24133) with
+Code for reproducing R-KV (Cai et al., NeurIPS 2025, arXiv:2505.24133) with
 DeepSeek-R1-Distill-Llama-8B: the environment, a queue worker that runs the official R-KV / SnapKV /
-FullKV code with batched sampling, per-problem saving and resuming, Slurm scripts, scoring with the
-official grader, the AIME24 runs and the memory benchmark. Other experiments can use the same worker
-by adding a plan to `make_queue.py` (see "Adding an experiment").
+FullKV code with batched sampling, per-problem saving and resuming, Slurm scripts, pilot checks,
+scoring with the official grader, the AIME24 runs, the memory benchmark, the kept-token
+visualization, and an analysis of which reasoning steps R-KV evicts when it answers wrong. Other
+experiments can use the same worker by adding a plan to `make_queue.py` (see "Adding an experiment").
 
 ## Environment
 
@@ -51,6 +52,8 @@ Neither change alters the compression rule.
    - Pilot: token-identical to the official code (8 samples × 700 tokens).
    - Speed is unchanged.
 
+Pilot details: `pilot/PILOT_NOTES.md`.
+
 ## How to run
 
 Each GPU runs one **worker**. A worker takes tasks (configuration, problem) from
@@ -71,7 +74,7 @@ srun -c 8 --mem=32G -t 60 bash rkv_exp/setup/setup_env.sh
 $PY -c "from huggingface_hub import snapshot_download; print(snapshot_download('deepseek-ai/DeepSeek-R1-Distill-Llama-8B', revision='6a6f4aa4197940add57724a7707d069478df56b1'))"
 export RKV_MODEL=<the path printed above>   # jobs inherit it
 
-# make a queue (plans in make_queue.py: smoke, pilot_aime, pilot_math, aime_main, tier2_aime, aime_fullkv*)
+# make a queue (plans in make_queue.py: smoke, pilot_aime, pilot_math, aime_main, tier2_aime, aime_ext, aime_fullkv*)
 $PY rkv_exp/make_queue.py aime_main --sim_chunk 2
 
 # start N workers (one Ada each) on it; add more later the same way
@@ -84,15 +87,25 @@ $PY rkv_exp/status.py rkv_exp/queues/aime_main.jsonl
 $PY rkv_exp/score.py --all
 $PY rkv_exp/score.py aime24/rkv_b1024_lam0.1_n32 --first_k 16
 
+# AIME24 accuracy table (results/accuracy_aime.{csv,md}, paired differences in results/paired_aime.csv)
+$PY rkv_exp/analysis/tables.py
+
 # memory table from the memory benchmark (results/memory_table.{csv,md})
 $PY rkv_exp/analysis/memory_table.py
+
+# figures: AIME24 accuracy vs budget, max batch, memory table (results/poster/)
+$PY rkv_exp/analysis/poster_figs.py
 ```
+
+`analysis/tables.py` writes a table for every dataset that has scored outputs; this repository uses
+it for the AIME24 table. `results/` is created at the repository root and is not tracked.
 
 AIME24 queues (all with `--sim_chunk 2`):
 
 | Queue | Contents |
 |---|---|
 | `aime_main`, `tier2_aime` | R-KV 512/1024/1536/2048, SnapKV 512/1024/1536/2048; 32 samples per problem |
+| `aime_ext` | R-KV and SnapKV at 128/256/768/2560/3072 (the rest of paper Table 2); 32 samples per problem |
 | `aime_fullkv_scav` | FullKV, 16 samples, then extended to 32 (H200) |
 | `slurm/memory_suite.sh`, `slurm/memory_h200_part.sh` | memory benchmark: max batch / peak memory / throughput under an 80 GB cap |
 
@@ -157,22 +170,66 @@ The `search` mode does four things:
   once at the full 16K;
 - R-KV@1024 with the official, unchunked redundancy computation.
 
+## Kept-token visualization
+
+`viz_kept_tokens.py` generates one answer per seed with SnapKV and with R-KV at batch size 1, using
+the official `record_kept_token_indices=True` bookkeeping, and saves which tokens each layer and KV
+head keeps at the last compression step (paper Fig. 7 style). It also recomputes the official
+attention and redundancy scores at the first compression steps for several λ (paper Fig. 5 style).
+Output: `$RKV_ROOT/viz/<run name>/` (JSON, HTML, PNG/PDF).
+
+```bash
+sbatch rkv_exp/slurm/viz_ada.sbatch --dataset math --problem 437 --budget 256 --seeds 0-15
+```
+
+## Eviction analysis (which reasoning steps R-KV evicts when it answers wrong)
+
+1. `eviction_steps.py` (GPU): for MATH-500 problems where FullKV is reliable (≥ 7/8 correct) but
+   R-KV at the given budget is mixed (2–6/8), it generates R-KV answers at batch size 1 and records,
+   for every layer, KV head and token, the compression event at which the token was evicted.
+   With `--problems auto` (default) it picks the problems from the scored 8-sample MATH-500 runs
+   `math/fullkv_n8` and `math/rkv_b<budget>_lam0.1_n8` in `$RKV_ROOT/scores/` (make them with the
+   worker, see "Adding an experiment"); or pass `--problems 385,216,...`.
+2. `eviction_divergence.py` (GPU): replays each R-KV answer through the uncompressed model and finds
+   tokens FullKV could not have sampled (outside its top-p nucleus); at those tokens it measures how
+   much FullKV attention falls on tokens R-KV had already evicted, compared with random control tokens.
+3. `analysis/eviction_analysis.py` (CPU): splits each answer into reasoning steps (paragraphs) and
+   compares step retention, repeats and lost correct answers between wrong and correct answers.
+4. `analysis/eviction_divergence_analysis.py` (CPU): summarizes step 2.
+
+```bash
+for i in 0 1 2 3 4 5 6 7; do sbatch rkv_exp/slurm/evict_ada.sbatch --budget 256 --shard $i/8; done
+# after all eviction jobs have finished:
+for i in 0 1 2 3 4 5 6 7; do sbatch rkv_exp/slurm/diverge_ada.sbatch --shard $i/8; done
+$PY rkv_exp/analysis/eviction_analysis.py              # results/eviction/
+$PY rkv_exp/analysis/eviction_divergence_analysis.py   # results/eviction/divergence_*
+```
+
+Data go to `$RKV_ROOT/eviction/math_b256_lam0.1/` (set `EVICT_NAME` for the analysis scripts if you
+use another name).
+
 ## Files
 
 ```
-common.py        paths, prompt, model loading, state reset, sim_chunk patch, compression probe
-worker.py        queue worker (claim / generate / resume / OOM halving)
-make_queue.py    priority-ordered task lists for each plan
-score.py         official extraction + grader -> per-sample rows, pass@1 ± SE
-status.py        progress per queue
-memory_bench.py  memory / max-batch trials and search
-pilot/           pilot_checks.py (equivalence, reset, memory)
-slurm/           env.sh, worker_ada.sbatch, worker_h200.sbatch, worker_preemptible.sbatch, memory_suite.sh,
-                 memory_h200.sbatch, memory_h200_part.sh (80 GB cap, 16 parallel parts), memory_preemptible.sbatch,
-                 backup_outputs.sbatch
-analysis/        memory_table.py (memory benchmark -> table)
-setup/           setup_env.sh, requirements_pinned.txt, pip_freeze.txt
-queues/          generated queue files (not in the repository)
+common.py               paths, prompt, model loading, state reset, sim_chunk patch, compression probe
+worker.py               queue worker (claim / generate / resume / OOM halving)
+make_queue.py           priority-ordered task lists for each plan
+score.py                official extraction + grader -> per-sample rows, pass@1 ± SE
+status.py               progress per queue
+memory_bench.py         memory / max-batch trials and search
+viz_kept_tokens.py      kept-token visualization (paper Fig. 5 / Fig. 7 style)
+eviction_steps.py       records when R-KV evicts each token (eviction analysis, GPU)
+eviction_divergence.py  FullKV replay of R-KV answers: divergence tokens and evicted attention (GPU)
+pilot/                  pilot_checks.py (equivalence, reset, memory), PILOT_NOTES.md (pilot results)
+slurm/                  env.sh, worker_ada.sbatch, worker_h200.sbatch, worker_preemptible.sbatch,
+                        memory_suite.sh, memory_h200.sbatch, memory_h200_part.sh (80 GB cap, 16 parallel
+                        parts), memory_preemptible.sbatch, backup_outputs.sbatch, viz_ada.sbatch,
+                        evict_ada.sbatch, diverge_ada.sbatch
+analysis/               util.py (shared helpers, paper Table 2 values), tables.py (accuracy tables),
+                        memory_table.py (memory benchmark -> table), poster_figs.py (figures),
+                        eviction_analysis.py, eviction_divergence_analysis.py
+setup/                  setup_env.sh, requirements_pinned.txt, pip_freeze.txt
+queues/                 generated queue files (not in the repository)
 ```
 
 Output JSON (one file per configuration and problem) contains:
