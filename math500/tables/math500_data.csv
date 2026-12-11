@@ -1,0 +1,6 @@
+budget,R-KV_ours,R-KV_ours_se,R-KV_paper,SnapKV_ours,SnapKV_ours_se,SnapKV_paper
+512,73.8,0.5,76.92,62.5,0.5,64.03
+1024,78.1,0.5,81.34,73.6,0.5,74.43
+1536,79.6,0.5,82.34,76.5,0.5,78.43
+2048,79.8,0.5,82.65,78.7,0.5,80.50
+FullKV (no compression),80.7,0.5,82.38,,,

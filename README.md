@@ -19,6 +19,9 @@ Everything is in [`rkv_exp/`](rkv_exp/README.md):
 - `rkv_exp/pilot/`: pilot checks (equivalence, state reset, memory) and the pilot results.
 - `rkv_exp/analysis/`: tables and figures (AIME24 accuracy, memory) and the eviction analysis.
 
+MATH-500 accuracy runs and the output-length extension are in [`math500/`](math500/README.md), a
+separate pipeline that runs the same official code at the same commit.
+
 Not included: the official R-KV code (cloned into `R-KV/` by the setup script at the pinned commit
 `a329f2950b5500f245b6e0471cc0f4525a91287c`; it keeps its own license), model weights, generation
 outputs (under `$RKV_ROOT`, default `/work/$USER/rkv`), generated queues and the `results/` folder.
@@ -41,6 +44,7 @@ Then follow "How to run" in [`rkv_exp/README.md`](rkv_exp/README.md).
 | Memory and max batch size (H200, memory capped at 80 GB) | `memory_bench.py`, run by `slurm/memory_h200.sbatch` (whole suite) or `slurm/memory_preemptible.sbatch` (parts of `slurm/memory_h200_part.sh`) -> `analysis/memory_table.py` -> `analysis/poster_figs.py` |
 | Kept-token visualization | `viz_kept_tokens.py` (`slurm/viz_ada.sbatch`) |
 | Eviction analysis (which reasoning steps R-KV evicts when it answers wrong) | `eviction_steps.py` -> `eviction_divergence.py` -> `analysis/eviction_analysis.py`, `analysis/eviction_divergence_analysis.py` |
+| MATH-500 accuracy vs KV budget, output length and truncation (8 samples per problem) | `math500/`: `job_fullkv.sh`, `job_gen.sh` -> `job_finalize.sh` (`score.py`) -> `length_stats.py` -> `poster_figures.py` (see [`math500/README.md`](math500/README.md)) |
 
 All paths are relative to `rkv_exp/`. Details and commands are in [`rkv_exp/README.md`](rkv_exp/README.md).
 
