@@ -95,6 +95,9 @@ $PY rkv_exp/analysis/memory_table.py
 
 # figures: AIME24 accuracy vs budget, max batch, memory table (results/poster/)
 $PY rkv_exp/analysis/poster_figs.py
+
+# AIME24 accuracy figure used in the report (results/poster/aime_vs_budget_report.{pdf,png})
+$PY rkv_exp/analysis/report_aime_fig.py
 ```
 
 `analysis/tables.py` writes a table for every dataset that has scored outputs; this repository uses
@@ -227,6 +230,7 @@ slurm/                  env.sh, worker_ada.sbatch, worker_h200.sbatch, worker_pr
                         evict_ada.sbatch, diverge_ada.sbatch
 analysis/               util.py (shared helpers, paper Table 2 values), tables.py (accuracy tables),
                         memory_table.py (memory benchmark -> table), poster_figs.py (figures),
+                        report_aime_fig.py (report AIME24 figure),
                         eviction_analysis.py, eviction_divergence_analysis.py
 setup/                  setup_env.sh, requirements_pinned.txt, pip_freeze.txt
 queues/                 generated queue files (not in the repository)

@@ -37,7 +37,7 @@ Then follow "How to run" in [`rkv_exp/README.md`](rkv_exp/README.md).
 
 | Result | Scripts |
 |---|---|
-| AIME24 accuracy vs KV budget (R-KV, SnapKV, FullKV; 32 samples per problem) | `make_queue.py` plans `aime_main`, `tier2_aime`, `aime_ext`, `aime_fullkv_scav` -> `slurm/worker_*.sbatch` -> `score.py --all` -> `analysis/tables.py` -> `analysis/poster_figs.py` |
+| AIME24 accuracy vs KV budget (R-KV, SnapKV, FullKV; 32 samples per problem) | `make_queue.py` plans `aime_main`, `tier2_aime`, `aime_ext`, `aime_fullkv_scav` -> `slurm/worker_*.sbatch` -> `score.py --all` -> `analysis/tables.py` -> `analysis/poster_figs.py`, `analysis/report_aime_fig.py` (report figure) |
 | Memory and max batch size (H200, memory capped at 80 GB) | `memory_bench.py`, run by `slurm/memory_h200.sbatch` (whole suite) or `slurm/memory_preemptible.sbatch` (parts of `slurm/memory_h200_part.sh`) -> `analysis/memory_table.py` -> `analysis/poster_figs.py` |
 | Kept-token visualization | `viz_kept_tokens.py` (`slurm/viz_ada.sbatch`) |
 | Eviction analysis (which reasoning steps R-KV evicts when it answers wrong) | `eviction_steps.py` -> `eviction_divergence.py` -> `analysis/eviction_analysis.py`, `analysis/eviction_divergence_analysis.py` |
