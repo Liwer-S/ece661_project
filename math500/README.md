@@ -5,7 +5,7 @@ FullKV, and R-KV and SnapKV at KV budgets of 512, 1024, 1536 and 2048 tokens, 8 
 (500 problems x 8 = 4,000 responses per configuration). Also the extension analysis: output length,
 responses cut off at the length limit, and self-checking phrases.
 
-This is a separate pipeline from `rkv_exp/`, written for the Duke Compute Cluster (DCC). It runs the
+This is a separate pipeline from `rkv_exp/`, written for a Slurm cluster. It runs the
 same official R-KV code at the same pinned commit and scores with the same official grader.
 
 ## Results
@@ -90,10 +90,16 @@ figures/             math500_vs_budget.pdf, length_effect.pdf (used in the repor
 
 ## How to run
 
-The job scripts use the DCC layout they ran with: `PROJ=/cwork/fl105/ece661_rkv` containing `code/`
-(these scripts), `R-KV/`, `models/DeepSeek-R1-Distill-Llama-8B/`, `envs/rkv-venv/` (base conda env
-plus transformers 4.55.4) and `slurm_logs/`, and a base conda env with vLLM. Edit `PROJ`, the conda
-path and the cache variables at the top of each job script for another setup. Submit from `$PROJ`.
+The job scripts expect a project directory `$PROJ` containing `code/` (these scripts), `R-KV/`,
+`models/DeepSeek-R1-Distill-Llama-8B/`, `envs/rkv-venv/` (base conda env plus transformers 4.55.4)
+and `slurm_logs/`, and a base conda env with vLLM. Set these environment variables before submitting
+(sbatch passes them to the job), and submit from `$PROJ`:
+
+```bash
+export PROJ=/path/to/project
+export CONDA_SH=/path/to/conda/etc/profile.d/conda.sh
+export CACHE=$PROJ/.cache   # optional; default shown
+```
 
 ```bash
 # FullKV (one GPU)

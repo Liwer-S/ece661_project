@@ -11,17 +11,18 @@
 #SBATCH --requeue
 set -uo pipefail
 
-PROJ=/cwork/fl105/ece661_rkv
+PROJ=${PROJ:?set PROJ to the project directory (see README)}
 NW=${NW:-1}
 CONFIGS=${CONFIGS:-rkv_1024,snapkv_1024,rkv_512,snapkv_512,rkv_2048,snapkv_2048,rkv_1536,snapkv_1536}
 OUT_ROOT=${OUT_ROOT:-$PROJ/outputs/math500}
 MARGIN_MIN=${MARGIN_MIN:-35}
 MAX_ITEMS=${MAX_ITEMS:-0}
 
-source /hpc/group/engelhardlab/fl105/miniconda3/etc/profile.d/conda.sh
+source "${CONDA_SH:?set CONDA_SH to <conda install>/etc/profile.d/conda.sh}"
 conda activate base
 source $PROJ/envs/rkv-venv/bin/activate   # base + transformers 4.55.4 (R-KV needs <4.56)
-export HF_HOME=/cwork/fl105/.cache XDG_CACHE_HOME=/cwork/fl105/.xdg-cache PIP_CACHE_DIR=/cwork/fl105/.pip-cache TOKENIZERS_PARALLELISM=false
+CACHE=${CACHE:-$PROJ/.cache}   # HF, pip and compile caches
+export HF_HOME=$CACHE/hf XDG_CACHE_HOME=$CACHE/xdg PIP_CACHE_DIR=$CACHE/pip TOKENIZERS_PARALLELISM=false
 
 left=$(squeue -h -j "$SLURM_JOB_ID" -o %L)
 secs() { local t=$1 d=0; [[ $t == *-* ]] && { d=${t%%-*}; t=${t#*-}; }

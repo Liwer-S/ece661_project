@@ -9,13 +9,14 @@
 #SBATCH --mem=8G
 set -uo pipefail
 
-PROJ=/cwork/fl105/ece661_rkv
+PROJ=${PROJ:?set PROJ to the project directory (see README)}
 OUT=$PROJ/outputs/math500
 CONFIGS="fullkv rkv_1024 snapkv_1024 rkv_512 snapkv_512 rkv_2048 snapkv_2048 rkv_1536 snapkv_1536"
-source /hpc/group/engelhardlab/fl105/miniconda3/etc/profile.d/conda.sh
+source "${CONDA_SH:?set CONDA_SH to <conda install>/etc/profile.d/conda.sh}"
 conda activate base
 source $PROJ/envs/rkv-venv/bin/activate
-export XDG_CACHE_HOME=/cwork/fl105/.xdg-cache HF_HOME=/cwork/fl105/.cache
+CACHE=${CACHE:-$PROJ/.cache}   # HF, pip and compile caches
+export XDG_CACHE_HOME=$CACHE/xdg HF_HOME=$CACHE/hf
 
 if [ "${ONCE:-0}" != 1 ]; then
     while :; do

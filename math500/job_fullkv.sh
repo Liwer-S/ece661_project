@@ -8,10 +8,11 @@
 #SBATCH --requeue
 set -uo pipefail
 
-PROJ=/cwork/fl105/ece661_rkv
-source /hpc/group/engelhardlab/fl105/miniconda3/etc/profile.d/conda.sh
+PROJ=${PROJ:?set PROJ to the project directory (see README)}
+source "${CONDA_SH:?set CONDA_SH to <conda install>/etc/profile.d/conda.sh}"
 conda activate base   # vllm 0.19
-export HF_HOME=/cwork/fl105/.cache XDG_CACHE_HOME=/cwork/fl105/.xdg-cache VLLM_CACHE_ROOT=/cwork/fl105/.xdg-cache/vllm TORCHINDUCTOR_CACHE_DIR=/cwork/fl105/.xdg-cache/inductor TRITON_CACHE_DIR=/cwork/fl105/.xdg-cache/triton TOKENIZERS_PARALLELISM=false
+CACHE=${CACHE:-$PROJ/.cache}   # HF, pip and compile caches
+export HF_HOME=$CACHE/hf XDG_CACHE_HOME=$CACHE/xdg VLLM_CACHE_ROOT=$CACHE/xdg/vllm TORCHINDUCTOR_CACHE_DIR=$CACHE/xdg/inductor TRITON_CACHE_DIR=$CACHE/xdg/triton TOKENIZERS_PARALLELISM=false
 
 echo "job $SLURM_JOB_ID on $(hostname) restart=${SLURM_RESTART_COUNT:-0}"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader

@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-screen progress summary for the MATH-500 runs (safe to run on the agent node).
-cd /cwork/fl105/ece661_rkv || exit 1
+cd "${PROJ:?set PROJ to the project directory}" || exit 1
 OUT=outputs/math500
 total=0
 printf "%-13s %5s\n" config done
@@ -13,7 +13,7 @@ echo "total $total/4500"
 echo "items done in the last hour: $(find $OUT -name '[0-9]*.jsonl' -mmin -60 | wc -l)"
 echo "in progress (claims): $(find $OUT/claims -name '*.lock' -mmin -10 2>/dev/null | wc -l)"
 echo "--- jobs"
-squeue -u fl105 -h -o "%j|%T|%a" | grep -v agent | sort | uniq -c
+squeue -u "$USER" -h -o "%j|%T|%a" | grep -v agent | sort | uniq -c
 echo "--- preempt/requeue restarts: $(grep -h 'restart=[1-9]' slurm_logs/rkv-*.out 2>/dev/null | wc -l)"
 echo "--- OOM: crashed workers $(grep -l "CUDA out of memory" slurm_logs/rkv-gen_*.log 2>/dev/null | wc -l), clean OOM exits $(grep -h "CUDA OOM, released" slurm_logs/rkv-gen_*.log 2>/dev/null | wc -l)"
 echo "--- logs with other errors:"
